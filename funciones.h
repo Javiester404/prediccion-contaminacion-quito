@@ -30,3 +30,5 @@ void ingresarDatos();
 void menuPrediccion24hZona();
 void menuReporteZona();
 void mostrarReporteZonaGenerado();
+float calcularIndiceAQI(int contaminante, float concentracion);
+int nivelDesdeIndice(float indice);

@@ -14,7 +14,7 @@ Ingrese una opcion: Seleccione la zona para ingresar los datos:
 Ingrese el numero de la zona (1-5): Ano de registro: 2025
 Ingrese el mes: Ingrese el dia (actual): Ingrese la hora actual (0 - 23): Fecha y hora de registro: 15/07/2025 08:00
 Ingrese los niveles de contaminacion para la zona: Centro
-Ingrese la concentracion de PM2.5: Ingrese la concentracion de PM10: Ingrese la concentracion de NO2: Ingrese la concentracion de SO2: Ingrese la concentracion de CO: 
+Ingrese la concentracion de PM2.5 (ug/m3): Ingrese la concentracion de PM10 (ug/m3): Ingrese la concentracion de NO2 (ug/m3): Ingrese la concentracion de SO2 (ug/m3): Ingrese la concentracion de CO (mg/m3): 
 === Prediccion de Contaminacion ===
 1. Ingresar datos de contaminacion
 2. Calcular niveles de contaminacion en las proximas 24 horas
@@ -51,15 +51,15 @@ Ingrese una opcion: Seleccione la zona para mostrar el reporte y sugerencias:
 5. Tumbaco
 Ingrese el numero de la zona (1-5): 
 ================ REPORTE DE LA ZONA: Centro ================
-Contaminante | Actual     | Prediccion 24h 
------------------------------------------------
-PM2.5        | 18.00      | 18.69          
-PM10         | 30.00      | 42.06          
-NO2          | 20.00      | 19.09          
-SO2          | 3.00       | 2.08           
-CO           | 0.70       | 0.78           
+Contaminante | Unidad  | Actual     | Prediccion 24h  | Indice AQI
+--------------------------------------------------------------------
+PM2.5        | ug/m3   | 18.00      | 18.69           | 67        
+PM10         | ug/m3   | 30.00      | 42.06           | 28        
+NO2          | ug/m3   | 20.00      | 19.09           | 10        
+SO2          | ug/m3   | 3.00       | 2.08            | 2         
+CO           | mg/m3   | 0.70       | 0.78            | 7         
 
-Contaminante mas critico: PM10 (30.00) - Clasificacion: Moderada (Amarilla)
+Contaminante mas critico: PM2.5 (18.00 ug/m3, indice AQI 67) - Clasificacion: Moderada (Amarilla)
 
 CALIDAD DEL AIRE MODERADA.
 La calidad del aire es aceptable, pero algunos contaminantes pueden ser un problema para personas muy sensibles.
@@ -86,15 +86,15 @@ Ingrese una opcion: Seleccione la zona para mostrar el reporte ya generado:
 5. Tumbaco
 Ingrese el numero de la zona (1-5): 
 ================ REPORTE DE LA ZONA: Centro ================
-Contaminante | Actual     | Prediccion 24h 
------------------------------------------------
-PM2.5        | 18.00      | 18.69          
-PM10         | 30.00      | 42.06          
-NO2          | 20.00      | 19.09          
-SO2          | 3.00       | 2.08           
-CO           | 0.70       | 0.78           
+Contaminante | Unidad  | Actual     | Prediccion 24h  | Indice AQI
+--------------------------------------------------------------------
+PM2.5        | ug/m3   | 18.00      | 18.69           | 67        
+PM10         | ug/m3   | 30.00      | 42.06           | 28        
+NO2          | ug/m3   | 20.00      | 19.09           | 10        
+SO2          | ug/m3   | 3.00       | 2.08            | 2         
+CO           | mg/m3   | 0.70       | 0.78            | 7         
 
-Contaminante mas critico: PM10 (30.00) - Clasificacion: Moderada (Amarilla)
+Contaminante mas critico: PM2.5 (18.00 ug/m3, indice AQI 67) - Clasificacion: Moderada (Amarilla)
 
 CALIDAD DEL AIRE MODERADA.
 La calidad del aire es aceptable, pero algunos contaminantes pueden ser un problema para personas muy sensibles.

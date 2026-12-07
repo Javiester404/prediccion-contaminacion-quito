@@ -11,6 +11,50 @@
 #define LIM_CO 4
 #define ANO_ACTUAL 2025
 
+// Unidades en las que se ingresan los datos (las mismas que usa la red de monitoreo de Quito).
+// Orden de los contaminantes en todo el programa: PM2.5, PM10, NO2, SO2, CO.
+static const char *unidadesEntrada[5] = {"ug/m3", "ug/m3", "ug/m3", "ug/m3", "mg/m3"};
+
+// Indice de calidad del aire (AQI) de la EPA de EE. UU. (tabla actualizada en 2024).
+// Para cada contaminante: concentracion maxima de cada nivel, en las unidades de la EPA:
+// ug/m3 para PM2.5 y PM10, ppb para NO2 y SO2, ppm para CO.
+static const float cortesAQI[5][6] = {
+    {9.0f, 35.4f, 55.4f, 125.4f, 225.4f, 325.4f},       // PM2.5 (ug/m3)
+    {54.0f, 154.0f, 254.0f, 354.0f, 424.0f, 604.0f},    // PM10 (ug/m3)
+    {53.0f, 100.0f, 360.0f, 649.0f, 1249.0f, 2049.0f},  // NO2 (ppb)
+    {35.0f, 75.0f, 185.0f, 304.0f, 604.0f, 1004.0f},    // SO2 (ppb)
+    {4.4f, 9.4f, 12.4f, 15.4f, 30.4f, 50.4f}            // CO (ppm)
+};
+// Valor del indice al inicio y al final de cada nivel.
+static const float indicesAQI[7] = {0.0f, 50.0f, 100.0f, 150.0f, 200.0f, 300.0f, 500.0f};
+// Factores para pasar de las unidades de entrada a las de la EPA (a 25 C y 1 atm):
+// NO2 ug/m3 -> ppb, SO2 ug/m3 -> ppb, CO mg/m3 -> ppm. PM2.5 y PM10 no cambian.
+static const float factorUnidad[5] = {1.0f, 1.0f, 0.5314f, 0.3816f, 0.8729f};
+
+// Calcula el indice (0 a 500) de un contaminante interpolando linealmente dentro de su nivel.
+float calcularIndiceAQI(int contaminante, float concentracion) {
+    float c = concentracion * factorUnidad[contaminante];
+    float limiteInferior = 0.0f;
+    for (int k = 0; k < 6; k++) {
+        float limiteSuperior = cortesAQI[contaminante][k];
+        if (c <= limiteSuperior) {
+            return indicesAQI[k] + (indicesAQI[k + 1] - indicesAQI[k]) * (c - limiteInferior) / (limiteSuperior - limiteInferior);
+        }
+        limiteInferior = limiteSuperior;
+    }
+    return 500.0f; // por encima de la escala
+}
+
+// Convierte un indice en el nivel de calidad del aire: 0 = Buena ... 5 = Peligrosa.
+int nivelDesdeIndice(float indice) {
+    const float limites[5] = {50.0f, 100.0f, 150.0f, 200.0f, 300.0f};
+    int nivel = 0;
+    while (nivel < 5 && indice > limites[nivel]) {
+        nivel++;
+    }
+    return nivel;
+}
+
 
 void ingresarDatos() {
     int esValido = 0;
@@ -149,7 +193,7 @@ void ingresarDatos() {
         float contaminacion;
         int esValido = 0;
         while (esValido == 0) {
-            printf("Ingrese la concentracion de %s: ", zonas[zonaElegida].contaminantes[j].nombre);
+            printf("Ingrese la concentracion de %s (%s): ", zonas[zonaElegida].contaminantes[j].nombre, unidadesEntrada[j]);
             if (scanf("%f", &contaminacion) != 1) {
                 printf("Nivel de concentracion invalido. Debe ser un numero flotante. Intente nuevamente:\n");
                 while (getchar() != '\n');
@@ -323,42 +367,43 @@ void menuReporteZona() {
         "\n================ REPORTE DE LA ZONA: %s ================\n",
         zonas[zonaSeleccionada].nombre);
     offset += snprintf(buffer + offset, sizeof(buffer) - offset,
-        "%-12s | %-10s | %-15s\n", "Contaminante", "Actual", "Prediccion 24h");
+        "%-12s | %-7s | %-10s | %-15s | %-10s\n", "Contaminante", "Unidad", "Actual", "Prediccion 24h", "Indice AQI");
     offset += snprintf(buffer + offset, sizeof(buffer) - offset,
-        "-----------------------------------------------\n");
+        "--------------------------------------------------------------------\n");
+    float indices[5];
     for (int j = 0; j < 5; j++) {
+        indices[j] = calcularIndiceAQI(j, zonas[zonaSeleccionada].datosContaminacion[j]);
         offset += snprintf(buffer + offset, sizeof(buffer) - offset,
-            "%-12s | %-10.2f | %-15.2f\n",
+            "%-12s | %-7s | %-10.2f | %-15.2f | %-10.0f\n",
             zonas[zonaSeleccionada].contaminantes[j].nombre,
+            unidadesEntrada[j],
             zonas[zonaSeleccionada].datosContaminacion[j],
-            zonas24[zonaSeleccionada].datosContaminacion[j]);
+            zonas24[zonaSeleccionada].datosContaminacion[j],
+            indices[j]);
     }
-    // Determinar contaminante más crítico
+    // Determinar el contaminante mas critico: el de mayor indice AQI.
+    // (Comparar las concentraciones directamente no sirve: cada contaminante tiene su unidad y su escala.)
     int idx_mayor = 0;
-    float max_contaminacion = zonas[zonaSeleccionada].datosContaminacion[0];
     for (int j = 1; j < 5; j++) {
-        if (zonas[zonaSeleccionada].datosContaminacion[j] > max_contaminacion) {
-            max_contaminacion = zonas[zonaSeleccionada].datosContaminacion[j];
+        if (indices[j] > indices[idx_mayor]) {
             idx_mayor = j;
         }
     }
     offset += snprintf(buffer + offset, sizeof(buffer) - offset,
-        "\nContaminante mas critico: %s (%.2f) - ",
+        "\nContaminante mas critico: %s (%.2f %s, indice AQI %.0f) - ",
         zonas[zonaSeleccionada].contaminantes[idx_mayor].nombre,
-        max_contaminacion);
+        zonas[zonaSeleccionada].datosContaminacion[idx_mayor],
+        unidadesEntrada[idx_mayor],
+        indices[idx_mayor]);
     // Sugerencias y advertencias
-    // Clasificacion segun los cortes del indice de calidad del aire (AQI) para PM2.5.
+    // Clasificacion segun el indice AQI del contaminante mas critico.
     // Cada nivel tiene su archivo de recomendaciones en la carpeta "recomendaciones".
-    const float limites[] = {12.0f, 35.4f, 55.4f, 150.4f, 250.4f};
     const char *niveles[] = {"Buena (Verde)", "Moderada (Amarilla)", "Danina para Grupos Sensibles (Naranja)",
                              "Danina (Roja)", "Muy Danina (Morada)", "Peligrosa (Granate)"};
     const char *archivos[] = {"recomendaciones/1-buena.txt", "recomendaciones/2-moderada.txt",
                               "recomendaciones/3-danina-grupos-sensibles.txt", "recomendaciones/4-danina.txt",
                               "recomendaciones/5-muy-danina.txt", "recomendaciones/6-peligrosa.txt"};
-    int nivel = 0;
-    while (nivel < 5 && max_contaminacion > limites[nivel]) {
-        nivel++;
-    }
+    int nivel = nivelDesdeIndice(indices[idx_mayor]);
     offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Clasificacion: %s\n\n", niveles[nivel]);
     FILE *f = fopen(archivos[nivel], "r");
     if (f) {
