@@ -1,0 +1,4 @@
+*.exe
+*.o
+reporte_*.txt
+.vscode/
